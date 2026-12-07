@@ -1,11 +1,26 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
-import { ShieldCheck, Scales, Headset, FileText, Sparkle, ArrowRight, Check, List } from '@phosphor-icons/react'
-import en from '../locales/en/common.json'
-import ar from '../locales/ar/common.json'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
+import { en, ar } from './i18n'
+import {
+  ArrowRight,
+  ArrowUp,
+  Check,
+  CheckCircle,
+  FileText,
+  Globe,
+  HandHeart,
+  HouseLine,
+  List,
+  Scales,
+  X,
+} from '@phosphor-icons/react'
 
+type Dict = typeof en
 type Lang = 'en' | 'ar'
-type Dict = Record<string, string>
-const dicts: Record<Lang, Dict> = { en: en as Dict, ar: ar as Dict }
+type Legal = 'privacy' | 'terms' | 'cookies' | null
+
+const SLUG = '024-insurance-platform'
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -13,472 +28,629 @@ function Reveal({ children, className = '' }: { children: ReactNode; className?:
     const el = ref.current
     if (!el) return
     const io = new IntersectionObserver(
-      (entries) => { entries.forEach((e) => { if (e.isIntersecting) { el.classList.add('is-visible'); io.disconnect() } }) },
-      { threshold: 0.12 },
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            el.classList.add('is-visible')
+            io.disconnect()
+          }
+        })
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -6% 0px' },
     )
     io.observe(el)
     return () => io.disconnect()
   }, [])
-  return <div ref={ref} className={'reveal ' + className}>{children}</div>
-}
-
-function Tagline({ text }: { text: string }) {
-  const ref = useRef<HTMLParagraphElement>(null)
-  const [on, setOn] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const io = new IntersectionObserver(
-      (entries) => { entries.forEach((e) => { if (e.isIntersecting) { setOn(true); io.disconnect() } }) },
-      { threshold: 0.3 },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-  const words = text.split(' ')
   return (
-    <p ref={ref} className={'heading-2 mx-auto max-w-[680px] text-center ' + (on ? 'tagline-on' : '')}>
-      {words.map((w, i) => (
-        <span key={i} className="tagline-word" style={{ transitionDelay: on ? (i * 70) + 'ms' : '0ms' }}>{w} </span>
-      ))}
-    </p>
-  )
-}
-
-function Field({ label, children, error }: { label: string; children: ReactNode; error?: string }) {
-  return (
-    <label className="block text-start">
-      <span className="body-5 block mb-2">{label}</span>
+    <div ref={ref} className={`reveal min-w-0 ${className}`}>
       {children}
-      {error ? <span className="caption-2 mt-2 block text-red-500">{error}</span> : null}
-    </label>
-  )
-}
-
-const inputCls = 'w-full rounded-xl border px-3 py-2 text-base focus:outline-none'
-const inputStyle = { borderColor: 'var(--border)', backgroundColor: 'var(--surface)', color: 'var(--text)' } as CSSProperties
-
-
-function Demo({ t }: { t: (k: string) => string; lang: Lang }) {
-  const [kind, setKind] = useState('health')
-  const [coverage, setCoverage] = useState(50000)
-  const [age, setAge] = useState('30-39')
-  const base: Record<string, number> = { health: 87.4, home: 42.9, car: 63.5, life: 31.8 }
-  const ageFactor: Record<string, number> = { '18-29': 0.82, '30-39': 1, '40-49': 1.27, '50-59': 1.63, '60+': 2.14 }
-  const estimate = (base[kind] ?? 50) * (coverage / 50000) * (ageFactor[age] ?? 1)
-  const plans = [1, 2, 3].map((i) => ({
-    name: t('demo.plan' + i + '.name'),
-    rows: [t('demo.plan' + i + '.r1'), t('demo.plan' + i + '.r2'), t('demo.plan' + i + '.r3')],
-  }))
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="card p-6 sm:p-8">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <div className="flex flex-col gap-4">
-            <Field label={t('demo.kind')}>
-              <select value={kind} onChange={(e) => setKind(e.target.value)} className={inputCls} style={inputStyle}>
-                <option value="health">{t('demo.health')}</option>
-                <option value="home">{t('demo.home')}</option>
-                <option value="car">{t('demo.car')}</option>
-                <option value="life">{t('demo.life')}</option>
-              </select>
-            </Field>
-            <Field label={t('demo.coverage') + ' (' + coverage.toLocaleString() + ')'}>
-              <input type="range" min={10000} max={200000} step={5000} value={coverage} onChange={(e) => setCoverage(Number(e.target.value))} className="w-full" aria-label={t('demo.coverage')} />
-            </Field>
-            <Field label={t('demo.age')}>
-              <select value={age} onChange={(e) => setAge(e.target.value)} className={inputCls} style={inputStyle}>
-                {['18-29', '30-39', '40-49', '50-59', '60+'].map((a) => (<option key={a} value={a}>{a}</option>))}
-              </select>
-            </Field>
-          </div>
-          <div className="flex flex-col items-center justify-center rounded-xl p-6 text-center" style={{ backgroundColor: 'var(--surface-2)' }}>
-            <p className="caption-4" style={{ color: 'var(--muted)' }}>{t('demo.estimate')}</p>
-            <p className="heading-1 mt-2">{estimate.toFixed(2)}</p>
-            <p className="body-6 mt-2" style={{ color: 'var(--muted)' }}>{t('demo.perMonth')}</p>
-            <p className="caption-2 mt-4" style={{ color: 'var(--muted)' }}>{t('demo.note')}</p>
-          </div>
-        </div>
-      </div>
-      <div className="card overflow-x-auto p-6 sm:p-8">
-        <h3 className="title-1">{t('demo.compareTitle')}</h3>
-        <table className="mt-6 w-full min-w-[560px] text-start">
-          <thead>
-            <tr className="body-5" style={{ color: 'var(--muted)' }}>
-              <th className="pb-4 pe-4 text-start font-medium">{t('demo.comparePlan')}</th>
-              {plans.map((p) => (<th key={p.name} className="pb-4 pe-4 text-start font-medium">{p.name}</th>))}
-            </tr>
-          </thead>
-          <tbody>
-            {[0, 1, 2].map((r) => (
-              <tr key={r} className="border-t" style={{ borderColor: 'var(--border)' }}>
-                <td className="body-6 py-4 pe-4" style={{ color: 'var(--muted)' }}>{t('demo.compareRow' + (r + 1))}</td>
-                {plans.map((p) => (<td key={p.name} className="body-6 py-4 pe-4">{p.rows[r]}</td>))}
-              </tr>
-            ))}
-            <tr className="border-t" style={{ borderColor: 'var(--border)' }}>
-              <td className="body-6 py-4 pe-4" style={{ color: 'var(--muted)' }}>{t('demo.comparePrice')}</td>
-              {plans.map((p) => (<td key={p.name} className="body-5 py-4 pe-4">{'$19'}</td>))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
     </div>
   )
 }
 
+function Logo({ tone = 'ink' }: { tone?: 'ink' | 'light' }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span
+        aria-hidden="true"
+        className={`grid h-8 w-8 place-items-center rounded-[10px] ${tone === 'light' ? 'bg-white/15' : 'bg-navy'}`}
+      >
+        <Scales size={16} weight="fill" className="text-sun" />
+      </span>
+      <span className={`font-display text-[18px] font-bold tracking-[-0.03em] ${tone === 'light' ? 'text-white' : 'text-navy'}`}>
+        Aman
+      </span>
+    </span>
+  )
+}
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(() => {
-    try { const s = localStorage.getItem('studio-lang'); return s === 'ar' ? 'ar' : 'en' } catch { return 'en' }
+    try {
+      return (localStorage.getItem(`lang-${SLUG}`) as Lang) || 'en'
+    } catch {
+      return 'en'
+    }
   })
-  const dict = dicts[lang]
-  const t = (k: string) => dict[k] ?? (en as Dict)[k] ?? k
+  const t: Dict = (lang === 'ar' ? ar : en) as unknown as Dict
   const rtl = lang === 'ar'
+
   const [menuOpen, setMenuOpen] = useState(false)
   const [faqOpen, setFaqOpen] = useState<number | null>(0)
-  const [email, setEmail] = useState('')
-  const [emailError, setEmailError] = useState('')
-  const [emailDone, setEmailDone] = useState(false)
+  const [legal, setLegal] = useState<Legal>(null)
+  const [plan, setPlan] = useState(1)
+  const [cover, setCover] = useState(0)
   const [cookie, setCookie] = useState<string | null>(() => {
-    try { return localStorage.getItem('studio-cookie') } catch { return null }
+    try {
+      return localStorage.getItem(`cookie-${SLUG}`)
+    } catch {
+      return null
+    }
   })
-  const [legal, setLegal] = useState<string | null>(null)
-  const [notFound, setNotFound] = useState(false)
+
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [errors, setErrors] = useState<{ name?: string; email?: string }>({})
+  const [submitted, setSubmitted] = useState(false)
 
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = rtl ? 'rtl' : 'ltr'
-    try { localStorage.setItem('studio-lang', lang) } catch { /* storage unavailable */ }
-  }, [lang, rtl])
+    document.title = t.meta.title
+    try {
+      localStorage.setItem(`lang-${SLUG}`, lang)
+    } catch {
+      /* storage unavailable */
+    }
+  }, [lang, rtl, t.meta.title])
 
-  useEffect(() => {
-    const check = () => setNotFound(window.location.hash === '#404')
-    check()
-    window.addEventListener('hashchange', check)
-    return () => window.removeEventListener('hashchange', check)
-  }, [])
+  const navLinks = [
+    { href: '#cover', label: t.nav.cover },
+    { href: '#compare', label: t.nav.compare },
+    { href: '#claims', label: t.nav.claims },
+    { href: '#faq', label: t.nav.faq },
+  ]
 
-  const switchLang = (l: Lang) => { setLang(l); setMenuOpen(false) }
-  const acceptCookie = (v: string) => { setCookie(v); try { localStorage.setItem('studio-cookie', v) } catch { /* ignore */ } }
+  const types = t.quote.types as unknown as { name: string; detail: string; price: string }[]
+  const benefits = t.benefits.items as unknown as { title: string; text: string }[]
+  const rows = t.compare.rows as unknown as { label: string; values: string[] }[]
+  const plans = t.compare.plans as unknown as string[]
+  const claims = t.claims.items as unknown as { title: string; text: string }[]
+  const faqs = t.faq.items as unknown as { q: string; a: string }[]
+  const benefitIcons = [FileText, Scales, HandHeart, HouseLine]
 
-  const submitEmail = (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!email.trim()) { setEmailError(t('cta.errRequired')); return }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setEmailError(t('cta.errEmail')); return }
-    setEmailError('')
-    setEmailDone(true)
+    const next: { name?: string; email?: string } = {}
+    if (!name.trim()) next.name = t.form.errorName
+    if (!EMAIL_RE.test(email.trim())) next.email = t.form.errorEmail
+    setErrors(next)
+    if (Object.keys(next).length === 0) setSubmitted(true)
   }
 
-  const navLinks = useMemo(() => [
-    { href: '#features', label: t('nav.features') },
-    { href: '#how', label: t('nav.how') },
-    { href: '#demo', label: t('nav.demo') },
-    { href: '#pricing', label: t('nav.pricing') },
-    { href: '#faq', label: t('nav.faq') },
-  ], [lang])
+  const setCookieChoice = (v: string) => {
+    try {
+      localStorage.setItem(`cookie-${SLUG}`, v)
+    } catch {
+      /* storage unavailable */
+    }
+    setCookie(v)
+  }
 
-  const benefits = [
-    { icon: ShieldCheck, title: t('b1.t'), text: t('b1.d') },
-    { icon: Scales, title: t('b2.t'), text: t('b2.d') },
-    { icon: Headset, title: t('b3.t'), text: t('b3.d') },
-    { icon: FileText, title: t('b4.t'), text: t('b4.d') },
-  ]
-  const steps = [
-    { n: '1', title: t('s1.t'), text: t('s1.d') },
-    { n: '2', title: t('s2.t'), text: t('s2.d') },
-    { n: '3', title: t('s3.t'), text: t('s3.d') },
-  ]
-  const stories = [
-    { text: t('q1.text'), name: t('q1.name'), role: t('q1.role') },
-    { text: t('q2.text'), name: t('q2.name'), role: t('q2.role') },
-    { text: t('q3.text'), name: t('q3.name'), role: t('q3.role') },
-  ]
-  const faqs = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ q: t('f' + i + '.q'), a: t('f' + i + '.a') }))
-  const tiers = [1, 2, 3].map((i) => ({
-    name: t('tier' + i + '.name'), desc: t('tier' + i + '.desc'), price: t('tier' + i + '.price'),
-    f: [t('tier' + i + '.f1'), t('tier' + i + '.f2'), t('tier' + i + '.f3')],
-    badge: i === 2 ? t('tier2.badge') : '',
-  }))
-
-  if (notFound) {
-    return (
-      <div className="mx-auto flex min-h-screen max-w-[680px] flex-col items-center justify-center px-4 text-center">
-        <p className="heading-1">{t('nf.title')}</p>
-        <p className="body-3 mt-4" style={{ color: 'var(--muted)' }}>{t('nf.body')}</p>
-        <a href="#top" onClick={() => { window.location.hash = ''; setNotFound(false) }} className="btn-primary button-md mt-8">{t('nf.back')}</a>
-      </div>
-    )
+  const cell = (v: string) => {
+    if (v === 'yes') return <Check size={15} weight="bold" className="mx-auto text-navy" aria-label={t.compare.yes} />
+    if (v === 'no') return <X size={14} weight="bold" className="mx-auto text-line" aria-label={t.compare.no} />
+    return <span className="text-[12.5px]">{v}</span>
   }
 
   return (
-    <div id="top" className="min-h-screen overflow-x-hidden" style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:px-3 focus:py-2" style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}>{t('skip')}</a>
+    <div className="min-h-screen overflow-x-clip bg-sky text-ink">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded focus:bg-navy focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        {t.nav.skip}
+      </a>
 
-      <header className="fixed inset-x-0 top-4 z-40 flex justify-center px-4">
-        <nav aria-label="Main" className="flex w-full max-w-5xl items-center justify-between gap-4 rounded-2xl border px-4 py-2 backdrop-blur-md" style={{ borderColor: 'var(--border)', backgroundColor: 'color-mix(in srgb, var(--surface) 88%, transparent)' }}>
-          <a href="#top" className="title-1 font-semibold" aria-current="page">{t('brand')}</a>
-          <ul className="hidden items-center gap-6 lg:flex">
+      {/* ---------- Header ---------- */}
+      <header className="sticky top-0 z-40 border-b border-line bg-sky/92 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-[1160px] items-center justify-between gap-6 px-5">
+          <a href="#top" aria-label="Aman">
+            <Logo />
+          </a>
+          <nav aria-label="Main" className="hidden items-center gap-7 md:flex">
             {navLinks.map((l) => (
-              <li key={l.href}><a href={l.href} className="body-5 hover:opacity-70">{l.label}</a></li>
+              <a key={l.href} href={l.href} className="text-[13px] font-medium text-mute transition-colors hover:text-navy">
+                {l.label}
+              </a>
             ))}
-          </ul>
+          </nav>
           <div className="flex items-center gap-2">
-            <div className="flex rounded-xl border p-1" style={{ borderColor: 'var(--border)' }} role="group" aria-label={t('lang.label')}>
-              <button type="button" onClick={() => switchLang('en')} aria-pressed={lang === 'en'} className={'button-sm rounded-lg px-3 py-2 ' + (lang === 'en' ? 'btn-primary' : '')}>EN</button>
-              <button type="button" onClick={() => switchLang('ar')} aria-pressed={lang === 'ar'} className={'button-sm rounded-lg px-3 py-2 ' + (lang === 'ar' ? 'btn-primary' : '')}>عربي</button>
-            </div>
-            <a href="#signup" className="btn-primary button-sm hidden sm:inline-flex">{t('nav.cta')}</a>
-            <button type="button" className="btn-ghost button-sm lg:hidden" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label={menuOpen ? t('nav.close') : t('nav.menu')}>
-              <List size={20} />
+            <button
+              type="button"
+              onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
+              aria-label={t.nav.language}
+              className="flex items-center gap-1.5 rounded-[10px] border border-line bg-white px-2.5 py-1.5 text-[12px] font-medium text-mute transition-colors hover:border-navy hover:text-navy"
+            >
+              <Globe size={13} aria-hidden="true" />
+              {lang === 'en' ? 'العربية' : 'English'}
+            </button>
+            <span className="hidden sm:block">
+              <a href="#quote" className="btn btn-navy !px-4 !py-2 text-[12.5px]">
+                {t.nav.cta}
+              </a>
+            </span>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-label={menuOpen ? t.nav.close : t.nav.menu}
+              className="grid h-8 w-8 place-items-center rounded-[10px] border border-line bg-white text-ink md:hidden"
+            >
+              {menuOpen ? <X size={16} aria-hidden="true" /> : <List size={16} aria-hidden="true" />}
             </button>
           </div>
-        </nav>
+        </div>
+        {menuOpen && (
+          <nav aria-label="Mobile" className="border-t border-line px-5 py-3 md:hidden">
+            <div className="flex flex-col">
+              {navLinks.map((l) => (
+                <a
+                  key={l.href}
+                  href={l.href}
+                  onClick={() => setMenuOpen(false)}
+                  className="border-b border-line py-3 text-[14px] text-mute"
+                >
+                  {l.label}
+                </a>
+              ))}
+              <a href="#quote" onClick={() => setMenuOpen(false)} className="btn btn-navy mt-3">
+                {t.nav.cta}
+              </a>
+            </div>
+          </nav>
+        )}
       </header>
 
-      {menuOpen ? (
-        <div className="menu-open fixed inset-0 z-30 flex flex-col px-8 pt-24" style={{ backgroundColor: 'color-mix(in srgb, var(--bg) 96%, transparent)', backdropFilter: 'blur(16px)' }}>
-          <ul className="flex flex-col gap-4">
-            {navLinks.map((l, i) => (
-              <li key={l.href} className="menu-link" style={{ transitionDelay: (i * 60) + 'ms' }}>
-                <a href={l.href} onClick={() => setMenuOpen(false)} className="heading-4 block py-2">{l.label}</a>
-              </li>
-            ))}
-            <li className="menu-link" style={{ transitionDelay: '300ms' }}>
-              <a href="#signup" onClick={() => setMenuOpen(false)} className="btn-primary button-md mt-4">{t('nav.cta')}</a>
-            </li>
-          </ul>
-        </div>
-      ) : null}
-
       <main id="main">
-        <section className="mx-auto max-w-6xl px-4 pb-16 pt-32 sm:pt-40">
-          <div className="mx-auto max-w-[680px] text-center">
-            <p className="caption-4 mx-auto inline-flex items-center gap-2 rounded-full border px-3 py-2" style={{ borderColor: 'var(--border)' }}>
-              <Sparkle size={16} style={{ color: 'var(--accent)' }} /> {t('hero.eyebrow')}
-            </p>
-            <h1 className="heading-1 hero-gradient mt-6">{t('hero.title')}</h1>
-            <p className="body-2 mx-auto mt-6 max-w-[680px]" style={{ color: 'var(--muted)' }}>{t('hero.sub')}</p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-              <a href="#signup" className="btn-primary button-md w-full sm:w-auto">{t('hero.cta')} <ArrowRight size={18} /></a>
-              <a href="#demo" className="btn-ghost button-md w-full sm:w-auto">{t('hero.secondary')}</a>
-            </div>
-            <p className="caption-2 mt-6 flex items-center justify-center gap-2" style={{ color: 'var(--muted)' }}>
-              <Check size={16} style={{ color: 'var(--accent)' }} /> {t('hero.proof')}
-            </p>
-          </div>
-
-          <Reveal className="mx-auto mt-16 max-w-3xl">
-            <div className="card p-6 sm:p-8" role="img" aria-label={t('hero.alt')}>
-              <div className="flex items-center justify-between gap-4">
-                <p className="title-2">{t('hero.visualTitle')}</p>
-                <span className="caption-4 rounded-full px-3 py-2" style={{ backgroundColor: 'var(--surface-2)', color: 'var(--accent)' }}>{t('hero.visualBadge')}</span>
+        {/* ---------- Hero ---------- */}
+        <section id="top" className="px-5 pt-12 pb-14 sm:pt-16">
+          <div className="mx-auto grid max-w-[1160px] items-center gap-12 lg:grid-cols-[1fr_0.9fr]">
+            <Reveal>
+              <p className="label">{t.hero.eyebrow}</p>
+              <h1 className="display mt-4 max-w-[16ch] text-navy">{t.hero.title}</h1>
+              <p className="lead mt-5 max-w-[44ch]">{t.hero.subtitle}</p>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <a href="#quote" className="btn btn-navy">
+                  {t.hero.cta}
+                  <ArrowRight size={15} weight="bold" aria-hidden="true" />
+                </a>
+                <a href="#compare" className="btn btn-outline">
+                  {t.hero.secondary}
+                </a>
               </div>
-              <p className="body-6 mt-2" style={{ color: 'var(--muted)' }}>{t('hero.visualSub')}</p>
-              <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="rounded-xl p-4" style={{ backgroundColor: 'var(--surface-2)' }}>
-                    <p className="caption-4" style={{ color: 'var(--muted)' }}>{t('hero.stat' + i + 'label')}</p>
-                    <p className="heading-4 mt-2">{t('hero.stat' + i + 'value')}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-6 flex items-end gap-2" aria-hidden="true">
-                {[38, 52, 44, 66, 58, 74, 82].map((h, i) => (
-                  <div key={i} className="flex-1 rounded-t-lg" style={{ height: h + 'px', backgroundColor: 'var(--accent)', opacity: 0.35 + i * 0.09 }} />
-                ))}
-              </div>
-            </div>
-          </Reveal>
-        </section>
+              <p className="mt-5 text-[11.5px] leading-relaxed text-mute">{t.hero.proof}</p>
+            </Reveal>
 
-        <section id="features" className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <h2 className="heading-2 text-center">{t('benefits.title')}</h2>
-            <p className="body-3 mx-auto mt-4 max-w-[680px] text-center" style={{ color: 'var(--muted)' }}>{t('benefits.sub')}</p>
-          </Reveal>
-          <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {benefits.map((b) => {
-              const Icon = b.icon
-              return (
-                <Reveal key={b.title}>
-                  <article className="card h-full p-6">
-                    <span className="inline-flex rounded-xl p-3" style={{ backgroundColor: 'var(--surface-2)', color: 'var(--accent)' }}><Icon size={24} /></span>
-                    <h3 className="title-1 mt-4">{b.title}</h3>
-                    <p className="body-3 mt-2" style={{ color: 'var(--muted)' }}>{b.text}</p>
-                  </article>
-                </Reveal>
-              )
-            })}
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <Tagline text={t('tagline')} />
-          </Reveal>
-        </section>
-
-        <section id="how" className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <h2 className="heading-2 text-center">{t('how.title')}</h2>
-            <p className="body-3 mx-auto mt-4 max-w-[680px] text-center" style={{ color: 'var(--muted)' }}>{t('how.sub')}</p>
-          </Reveal>
-          <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {steps.map((s) => (
-              <Reveal key={s.n}>
-                <article className="card h-full p-6">
-                  <span className="heading-3 inline-flex h-12 w-12 items-center justify-center rounded-full" style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}>{s.n}</span>
-                  <h3 className="title-1 mt-4">{s.title}</h3>
-                  <p className="body-3 mt-2" style={{ color: 'var(--muted)' }}>{s.text}</p>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        <section id="demo" className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <h2 className="heading-2 text-center">{t('demo.title')}</h2>
-            <p className="body-3 mx-auto mt-4 max-w-[680px] text-center" style={{ color: 'var(--muted)' }}>{t('demo.sub')}</p>
-          </Reveal>
-          <Reveal className="mt-12">
-            <Demo t={t} lang={lang} />
-          </Reveal>
-        </section>
-
-        <section className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <h2 className="heading-2 text-center">{t('proof.title')}</h2>
-            <p className="body-3 mx-auto mt-4 max-w-[680px] text-center" style={{ color: 'var(--muted)' }}>{t('proof.sub')}</p>
-            <p className="caption-4 mt-4 text-center" style={{ color: 'var(--muted)' }}>{t('sample.label')}</p>
-          </Reveal>
-          <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {stories.map((s) => (
-              <Reveal key={s.name}>
-                <article className="card h-full p-6">
-                  <p className="body-3">{s.text}</p>
-                  <p className="body-1 mt-6">{s.name}</p>
-                  <p className="caption-2" style={{ color: 'var(--muted)' }}>{s.role}</p>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        <section id="pricing" className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <h2 className="heading-2 text-center">{t('pricing.title')}</h2>
-            <p className="body-3 mx-auto mt-4 max-w-[680px] text-center" style={{ color: 'var(--muted)' }}>{t('pricing.sub')}</p>
-          </Reveal>
-          <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {tiers.map((tier) => (
-              <Reveal key={tier.name}>
-                <article className="card flex h-full flex-col p-6" style={tier.badge ? { borderColor: 'var(--accent)', borderWidth: '2px' } : undefined}>
-                  {tier.badge ? <span className="caption-4 self-start rounded-full px-3 py-2" style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}>{tier.badge}</span> : null}
-                  <h3 className="title-1 mt-4">{tier.name}</h3>
-                  <p className="body-6 mt-2" style={{ color: 'var(--muted)' }}>{tier.desc}</p>
-                  <p className="heading-3 mt-6">{tier.price}</p>
-                  <ul className="mt-6 flex flex-col gap-2">
-                    {tier.f.map((f) => (
-                      <li key={f} className="body-5 flex items-start gap-2"><Check size={18} className="mt-1 shrink-0" style={{ color: 'var(--accent)' }} />{f}</li>
-                    ))}
-                  </ul>
-                  <a href="#signup" className="btn-primary button-md mt-8 w-full">{t('pricing.cta')}</a>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-          <p className="caption-2 mt-6 text-center" style={{ color: 'var(--muted)' }}>{t('pricing.note')}</p>
-        </section>
-
-        <section id="faq" className="mx-auto max-w-3xl px-4 py-16">
-          <Reveal>
-            <h2 className="heading-2 text-center">{t('faq.title')}</h2>
-            <p className="body-3 mx-auto mt-4 max-w-[680px] text-center" style={{ color: 'var(--muted)' }}>{t('faq.sub')}</p>
-          </Reveal>
-          <div className="mt-12 flex flex-col gap-4">
-            {faqs.map((f, i) => (
-              <Reveal key={f.q}>
-                <div className="card overflow-hidden">
-                  <button type="button" className="flex w-full items-center justify-between gap-4 p-6 text-start" onClick={() => setFaqOpen(faqOpen === i ? null : i)} aria-expanded={faqOpen === i}>
-                    <span className="title-2">{f.q}</span>
-                    <span className="shrink-0 transition-transform duration-500" style={{ transform: faqOpen === i ? 'rotate(45deg)' : 'none', transitionTimingFunction: 'cubic-bezier(0.22,1,0.36,1)' }}>+</span>
-                  </button>
-                  {faqOpen === i ? <p className="body-3 px-6 pb-6" style={{ color: 'var(--muted)' }}>{f.a}</p> : null}
+            {/* quote card */}
+            <Reveal>
+              <div id="quote" className="card scroll-mt-24 overflow-hidden">
+                <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+                  <p className="font-display text-[14.5px] font-bold">{t.quote.label}</p>
+                  <span className="rounded-full bg-sky px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] text-navy2 rtl:tracking-normal">
+                    {t.misc.demo}
+                  </span>
                 </div>
-              </Reveal>
-            ))}
+                <div className="px-4 pt-3">
+                  <p className="text-[11px] text-mute">{t.quote.sub}</p>
+                  <div className="mt-3 space-y-2" role="group" aria-label={t.quote.label}>
+                    {types.map((ty, i) => {
+                      const active = cover === i
+                      return (
+                        <button
+                          key={ty.name}
+                          type="button"
+                          onClick={() => setCover(i)}
+                          aria-pressed={active}
+                          className={`flex w-full items-center justify-between gap-3 rounded-[10px] border px-3 py-2.5 text-start transition-colors ${
+                            active ? 'border-navy bg-navy text-white' : 'border-line bg-white hover:border-navy/40'
+                          }`}
+                        >
+                          <span className="min-w-0">
+                            <span className="block text-[12.5px] font-semibold">{ty.name}</span>
+                            <span className={`block truncate text-[10.5px] ${active ? 'text-white/65' : 'text-mute'}`}>{ty.detail}</span>
+                          </span>
+                          <span className="shrink-0 text-end">
+                            <span className="block text-[13px] font-bold tabular-nums">{ty.price}</span>
+                            <span className={`block text-[9px] ${active ? 'text-white/60' : 'text-mute'}`}>{t.quote.period}</span>
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <dl className="mt-3 space-y-1.5 border-t border-line pt-3 text-[11.5px]">
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-mute">{t.quote.excess}</dt>
+                      <dd className="font-medium">{t.quote.excessValue}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-mute">{t.quote.waiting}</dt>
+                      <dd className="font-medium">{t.quote.waitingValue}</dd>
+                    </div>
+                  </dl>
+                  <a href="#get" className="btn btn-sun mt-4 mb-3 w-full">
+                    {t.quote.cta}
+                    <ArrowRight size={14} weight="bold" aria-hidden="true" />
+                  </a>
+                </div>
+                <p className="border-t border-line px-4 py-2.5 text-[10px] text-mute">{t.quote.caption}</p>
+              </div>
+            </Reveal>
           </div>
         </section>
 
-        <section id="signup" className="mx-auto max-w-6xl px-4 py-16">
-          <Reveal>
-            <div className="card mx-auto max-w-3xl p-8 text-center sm:p-12" style={{ backgroundColor: 'var(--surface-2)' }}>
-              <h2 className="heading-2">{t('cta.title')}</h2>
-              <p className="body-3 mx-auto mt-4 max-w-[680px]" style={{ color: 'var(--muted)' }}>{t('cta.sub')}</p>
-              {emailDone ? (
-                <p className="body-1 mt-8 flex items-center justify-center gap-2" style={{ color: 'var(--accent)' }}><Check size={20} /> {t('cta.success')}</p>
-              ) : (
-                <form onSubmit={submitEmail} noValidate className="mx-auto mt-8 flex max-w-md flex-col gap-4 sm:flex-row">
-                  <label htmlFor="cta-email" className="sr-only">{t('cta.email')}</label>
-                  <input id="cta-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('cta.placeholder')} className={inputCls} style={inputStyle} />
-                  <button type="submit" className="btn-primary button-md shrink-0">{t('cta.submit')}</button>
-                </form>
-              )}
-              {emailError ? <p className="caption-2 mt-4 text-red-500">{emailError}</p> : null}
-              <p className="caption-2 mt-4" style={{ color: 'var(--muted)' }}>{t('cta.note')}</p>
+        {/* ---------- Benefits ---------- */}
+        <section id="cover" className="scroll-mt-20 border-y border-line bg-white/70 px-5 py-16 sm:py-20">
+          <div className="mx-auto max-w-[1160px]">
+            <Reveal className="max-w-[50ch]">
+              <p className="label">{t.benefits.eyebrow}</p>
+              <h2 className="h-section mt-3">{t.benefits.title}</h2>
+              <p className="lead mt-3">{t.benefits.subtitle}</p>
+            </Reveal>
+            <div className="mt-9 grid gap-4 sm:grid-cols-2">
+              {benefits.map((b, i) => {
+                const Icon = benefitIcons[i % benefitIcons.length]
+                return (
+                  <Reveal key={b.title}>
+                    <article className="card flex h-full gap-4 p-5">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-sky text-navy">
+                        <Icon size={18} aria-hidden="true" />
+                      </span>
+                      <div>
+                        <h3 className="h-card">{b.title}</h3>
+                        <p className="body-text mt-1.5">{b.text}</p>
+                      </div>
+                    </article>
+                  </Reveal>
+                )
+              })}
             </div>
-          </Reveal>
+          </div>
+        </section>
+
+        {/* ---------- Compare ---------- */}
+        <section id="compare" className="scroll-mt-20 px-5 py-16 sm:py-20">
+          <div className="mx-auto max-w-[1160px]">
+            <Reveal className="max-w-[52ch]">
+              <p className="label">{t.compare.eyebrow}</p>
+              <h2 className="h-section mt-3">{t.compare.title}</h2>
+              <p className="lead mt-3">{t.compare.subtitle}</p>
+            </Reveal>
+
+            <Reveal className="mt-8">
+              <div className="card overflow-x-auto">
+                <table className="w-full min-w-[640px] border-collapse text-start">
+                  <caption className="sr-only">{t.compare.title}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" className="w-[38%] px-4 py-4 text-start text-[11px] font-semibold uppercase tracking-[0.12em] text-mute rtl:tracking-normal">
+                        {t.compare.eyebrow}
+                      </th>
+                      {plans.map((p, i) => (
+                        <th key={p} scope="col" className="px-3 py-3 align-bottom">
+                          <button
+                            type="button"
+                            onClick={() => setPlan(i)}
+                            aria-pressed={plan === i}
+                            className={`w-full rounded-[10px] px-2 py-2 text-center transition-colors ${
+                              plan === i ? 'bg-navy text-white' : 'text-navy hover:bg-sky'
+                            }`}
+                          >
+                            <span className="block font-display text-[13.5px] font-bold">{p}</span>
+                            {i === 1 && (
+                              <span className={`mt-0.5 block text-[9px] font-medium ${plan === i ? 'text-sun' : 'text-navy2'}`}>
+                                {t.compare.popular}
+                              </span>
+                            )}
+                          </button>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row) => (
+                      <tr key={row.label} className="trow">
+                        <th scope="row" className="px-4 py-3 text-start text-[12.5px] font-medium">
+                          {row.label}
+                        </th>
+                        {row.values.map((v, i) => (
+                          <td
+                            key={`${row.label}-${i}`}
+                            className={`px-3 py-3 text-center ${plan === i ? 'bg-sky/70' : ''}`}
+                          >
+                            {cell(v)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="max-w-[60ch] text-[11px] text-mute">{t.compare.note}</p>
+                <a href="#get" className="btn btn-navy !px-4 !py-2 text-[12.5px]">
+                  {t.compare.cta}
+                </a>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* ---------- Claims ---------- */}
+        <section id="claims" className="scroll-mt-20 border-y border-line bg-white px-5 py-16 sm:py-20">
+          <div className="mx-auto grid max-w-[1160px] gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
+            <Reveal>
+              <div className="overflow-hidden rounded-[16px] border border-line">
+                <img src="/photos/claims.jpg" alt={t.claims.photoAlt} className="h-[320px] w-full object-cover" loading="lazy" />
+              </div>
+            </Reveal>
+            <Reveal>
+              <p className="label">{t.claims.eyebrow}</p>
+              <h2 className="h-section mt-3">{t.claims.title}</h2>
+              <p className="lead mt-3">{t.claims.subtitle}</p>
+              <ol className="mt-6 space-y-4">
+                {claims.map((s, i) => (
+                  <li key={s.title} className="flex gap-3.5">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sun text-[11.5px] font-bold text-[#3a2a04]">
+                      {i + 1}
+                    </span>
+                    <div>
+                      <h3 className="h-card">{s.title}</h3>
+                      <p className="body-text mt-1">{s.text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* ---------- Quote ---------- */}
+        <section className="px-5 py-16 sm:py-20">
+          <div className="mx-auto max-w-[1160px]">
+            <Reveal>
+              <div className="grid gap-8 lg:grid-cols-[1fr_0.3fr] lg:items-center">
+                <div>
+                  <p className="label">{t.social.eyebrow}</p>
+                  <h2 className="h-section mt-3 max-w-[20ch]">{t.social.title}</h2>
+                  <blockquote className="mt-5 max-w-[56ch] text-[15.5px] leading-[1.72] text-ink/80">“{t.social.quote}”</blockquote>
+                </div>
+                <div className="flex items-center gap-3">
+                  <img
+                    src={`/photos/${t.social.avatar}`}
+                    alt={t.social.avatarAlt}
+                    className="h-12 w-12 rounded-full object-cover"
+                    loading="lazy"
+                  />
+                  <div>
+                    <p className="text-[12.5px] font-semibold">{t.social.name}</p>
+                    <p className="text-[11px] text-mute">{t.social.role}</p>
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* ---------- FAQ ---------- */}
+        <section id="faq" className="scroll-mt-20 border-t border-line bg-white/70 px-5 py-16 sm:py-20">
+          <div className="mx-auto grid max-w-[1160px] gap-10 lg:grid-cols-[0.55fr_1.45fr]">
+            <Reveal>
+              <div className="lg:sticky lg:top-24">
+                <p className="label">{t.faq.eyebrow}</p>
+                <h2 className="h-section mt-3 max-w-[14ch]">{t.faq.title}</h2>
+              </div>
+            </Reveal>
+            <Reveal>
+              <div className="space-y-2.5">
+                {faqs.map((item, i) => {
+                  const open = faqOpen === i
+                  return (
+                    <div key={item.q} className={`rounded-[14px] border ${open ? 'border-navy/25 bg-white' : 'border-line bg-white/70'}`}>
+                      <button
+                        type="button"
+                        onClick={() => setFaqOpen(open ? null : i)}
+                        aria-expanded={open}
+                        aria-controls={`faq-${i}`}
+                        className="flex w-full items-start justify-between gap-6 px-4 py-3.5 text-start"
+                      >
+                        <span className="text-[13.8px] font-medium">{item.q}</span>
+                        <span
+                          aria-hidden="true"
+                          className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[13px] leading-none ${
+                            open ? 'bg-navy text-white' : 'bg-sky text-navy'
+                          }`}
+                        >
+                          {open ? '−' : '+'}
+                        </span>
+                      </button>
+                      {open && (
+                        <p id={`faq-${i}`} className="body-text px-4 pb-4">
+                          {item.a}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* ---------- Final ---------- */}
+        <section id="get" className="scroll-mt-20 px-5 pb-16">
+          <div className="mx-auto max-w-[1160px]">
+            <Reveal>
+              <div className="relative overflow-hidden rounded-[18px] bg-navy px-6 py-10 text-white sm:px-10 sm:py-12">
+                <img
+                  src="/photos/cta.jpg"
+                  alt={t.final.photoAlt}
+                  className="absolute inset-0 h-full w-full object-cover opacity-20"
+                  loading="lazy"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0"
+                  style={{ background: 'linear-gradient(100deg, #10314d 12%, rgba(16,49,77,0.94) 52%, rgba(26,68,103,0.6) 100%)' }}
+                />
+                <div className="relative grid gap-8 lg:grid-cols-[1fr_0.78fr] lg:items-center">
+                  <div>
+                    <h2 className="h-section max-w-[18ch] text-white">{t.final.title}</h2>
+                    <p className="mt-3 max-w-[38ch] text-[14px] leading-relaxed text-white/70">{t.final.text}</p>
+                    <p className="mt-4 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-sun rtl:tracking-normal">{t.final.note}</p>
+                  </div>
+                  <div className="rounded-[12px] bg-white p-5 text-ink">
+                    {submitted ? (
+                      <p role="status" className="flex items-start gap-2 text-[13.5px] font-medium">
+                        <CheckCircle size={17} weight="fill" className="mt-0.5 shrink-0 text-navy" aria-hidden="true" />
+                        {t.form.success}
+                      </p>
+                    ) : (
+                      <form onSubmit={submit} noValidate>
+                        <label htmlFor="f-name" className="label !text-[0.6rem]">
+                          {t.form.name}
+                        </label>
+                        <input
+                          id="f-name"
+                          value={name}
+                          onChange={(e) => {
+                            setName(e.target.value)
+                            setErrors((p) => ({ ...p, name: undefined }))
+                          }}
+                          placeholder={t.form.namePlaceholder}
+                          aria-invalid={!!errors.name}
+                          className="mt-1.5 w-full rounded-[8px] border border-line bg-sky/50 px-3 py-2 text-[13.5px] outline-none focus:border-navy"
+                        />
+                        {errors.name && <p className="mt-1 text-[11.5px] text-[#a33a2a]">{errors.name}</p>}
+                        <label htmlFor="f-email" className="label mt-3 block !text-[0.6rem]">
+                          {t.form.email}
+                        </label>
+                        <input
+                          id="f-email"
+                          type="email"
+                          value={email}
+                          onChange={(e) => {
+                            setEmail(e.target.value)
+                            setErrors((p) => ({ ...p, email: undefined }))
+                          }}
+                          placeholder={t.form.emailPlaceholder}
+                          aria-invalid={!!errors.email}
+                          className="mt-1.5 w-full rounded-[8px] border border-line bg-sky/50 px-3 py-2 text-[13.5px] outline-none focus:border-navy"
+                        />
+                        {errors.email && <p className="mt-1 text-[11.5px] text-[#a33a2a]">{errors.email}</p>}
+                        <button type="submit" className="btn btn-navy mt-4 w-full">
+                          {t.form.submit}
+                          <ArrowRight size={14} weight="bold" aria-hidden="true" />
+                        </button>
+                        <p className="mt-2 text-[10.5px] text-mute">{t.form.privacyNote}</p>
+                      </form>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+          </div>
         </section>
       </main>
 
-      <footer className="border-t px-4 py-16" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 sm:grid-cols-3">
-          <div>
-            <p className="title-1 font-semibold">{t('brand')}</p>
-            <p className="body-6 mt-4 max-w-xs" style={{ color: 'var(--muted)' }}>{t('footer.about')}</p>
-          </div>
-          <nav aria-label="Footer">
-            <p className="body-1">{t('footer.product')}</p>
-            <ul className="mt-4 flex flex-col gap-2">
-              {navLinks.map((l) => (<li key={l.href}><a href={l.href} className="body-6 hover:opacity-70">{l.label}</a></li>))}
-            </ul>
-          </nav>
-          <div>
-            <p className="body-1">{t('footer.legal')}</p>
-            <ul className="mt-4 flex flex-col gap-2">
-              <li><button type="button" className="body-6 hover:opacity-70" onClick={() => setLegal('privacy')}>{t('footer.privacy')}</button></li>
-              <li><button type="button" className="body-6 hover:opacity-70" onClick={() => setLegal('terms')}>{t('footer.terms')}</button></li>
-              <li><button type="button" className="body-6 hover:opacity-70" onClick={() => setLegal('cookies')}>{t('footer.cookies')}</button></li>
-              <li><a href="#404" className="body-6 hover:opacity-70">{t('footer.notfound')}</a></li>
-            </ul>
-          </div>
-        </div>
-        <p className="caption-2 mx-auto mt-12 max-w-6xl text-center" style={{ color: 'var(--muted)' }}>{t('footer.rights')}</p>
-      </footer>
-
-      {legal ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={t('legal.' + legal + '.title')} style={{ backgroundColor: 'rgba(0,0,0,0.5)' }} onClick={() => setLegal(null)}>
-          <div className="card max-w-md p-8" onClick={(e) => e.stopPropagation()}>
-            <h2 className="heading-4">{t('legal.' + legal + '.title')}</h2>
-            <p className="body-3 mt-4" style={{ color: 'var(--muted)' }}>{t('legal.' + legal + '.body')}</p>
-            <button type="button" className="btn-primary button-md mt-8" onClick={() => setLegal(null)}>{t('legal.close')}</button>
-          </div>
-        </div>
-      ) : null}
-
-      {!cookie ? (
-        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-3xl">
-          <div className="card flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="body-6">{t('cookie.text')}</p>
-            <div className="flex shrink-0 gap-2">
-              <button type="button" className="btn-primary button-sm" onClick={() => acceptCookie('accepted')}>{t('cookie.accept')}</button>
-              <button type="button" className="btn-ghost button-sm" onClick={() => acceptCookie('declined')}>{t('cookie.decline')}</button>
+      {/* ---------- Footer ---------- */}
+      <footer className="border-t border-line bg-white/60 px-5 py-10">
+        <div className="mx-auto max-w-[1160px]">
+          <div className="flex flex-col gap-8 sm:flex-row sm:justify-between">
+            <div className="max-w-[30ch]">
+              <Logo />
+              <p className="body-text mt-3">{t.footer.tagline}</p>
+            </div>
+            <div className="flex gap-12">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-mute rtl:tracking-normal">{t.footer.product}</p>
+                <ul className="mt-2.5 space-y-1.5">
+                  {navLinks.slice(0, 3).map((l) => (
+                    <li key={l.href}>
+                      <a href={l.href} className="text-[12.5px] text-mute transition-colors hover:text-navy">
+                        {l.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-mute rtl:tracking-normal">{t.footer.company}</p>
+                <ul className="mt-2.5 space-y-1.5">
+                  {(['privacy', 'terms', 'cookies'] as const).map((k) => (
+                    <li key={k}>
+                      <button type="button" onClick={() => setLegal(k)} className="text-[12.5px] text-mute transition-colors hover:text-navy">
+                        {t.footer[k]}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </div>
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <p className="text-[11px] text-mute">{t.footer.rights}</p>
+            <a href="#top" className="flex items-center gap-1.5 text-[11.5px] text-mute transition-colors hover:text-navy">
+              <ArrowUp size={12} aria-hidden="true" /> {t.misc.backTop}
+            </a>
+          </div>
         </div>
-      ) : null}
+      </footer>
+
+      {/* ---------- Cookie ---------- */}
+      {cookie === null && (
+        <div
+          role="dialog"
+          aria-label="Cookie consent"
+          className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-[520px] flex-col gap-3 rounded-[14px] border border-line bg-white p-4 shadow-2xl sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="text-[12px] leading-relaxed text-mute">{t.cookie.text}</p>
+          <div className="flex shrink-0 gap-2">
+            <button type="button" onClick={() => setCookieChoice('accepted')} className="btn btn-navy !px-3.5 !py-1.5 text-[12px]">
+              {t.cookie.accept}
+            </button>
+            <button type="button" onClick={() => setCookieChoice('declined')} className="btn btn-outline !px-3.5 !py-1.5 text-[12px]">
+              {t.cookie.decline}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ---------- Legal ---------- */}
+      {legal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={legal}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-navy/70 p-4"
+          onClick={() => setLegal(null)}
+        >
+          <div className="w-full max-w-[460px] rounded-[14px] border border-line bg-white p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4">
+              <h2 className="h-card">{t.footer[legal]}</h2>
+              <button type="button" onClick={() => setLegal(null)} aria-label={t.nav.close} className="text-mute hover:text-ink">
+                <X size={16} weight="bold" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="body-text mt-3">
+              {legal === 'privacy' ? t.footer.privacyText : legal === 'terms' ? t.footer.termsText : t.footer.cookiesText}
+            </p>
+            <button type="button" onClick={() => setLegal(null)} className="btn btn-outline mt-5 w-full">
+              {t.nav.close}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
